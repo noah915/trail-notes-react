@@ -9,6 +9,7 @@ function RouteFilters({
   savedCount,
   savedOnly,
   onSavedOnlyChange,
+  isAuthenticated,
 }) {
   return (
     <div className="route-controls">
@@ -40,6 +41,8 @@ function RouteFilters({
         className={savedOnly ? 'saved-filter is-active' : 'saved-filter'}
         type="button"
         aria-pressed={savedOnly}
+        aria-label={isAuthenticated ? 'Show saved trails only' : 'Sign in to view saved trails'}
+        title={isAuthenticated ? 'Show saved trails only' : 'Sign in to view saved trails'}
         onClick={onSavedOnlyChange}
       >
         <Bookmark size={16} aria-hidden="true" />

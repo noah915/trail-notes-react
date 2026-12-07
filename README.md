@@ -1,6 +1,6 @@
 # Trail Notes
 
-Trail Notes is a responsive day-hike field guide built with React and Vite. Search routes, filter by region, and save hikes to a shortlist.
+Trail Notes is a responsive day-hike field guide. Discover a curated trail list, inspect route details, and save a personal shortlist across visits.
 
 See [PROJECT_PLAN.md](./PROJECT_PLAN.md) for the target user, MVP, acceptance criteria, data model, routes, API, milestones, and risks.
 
@@ -10,53 +10,62 @@ See [PROJECT_PLAN.md](./PROJECT_PLAN.md) for the target user, MVP, acceptance cr
 git clone https://github.com/noah915/trail-notes-react.git
 cd trail-notes-react
 npm install
-npm run dev
+npm run dev:api
 ```
 
-Open the local URL printed by Vite, usually `http://localhost:5173`.
+In a second terminal, run `npm run dev`. Open the Vite URL, usually `http://localhost:5173`. Vite proxies `/api` requests to the local Express server on port `3001`.
 
-## Route plan
+The API uses `data/trail-notes.sqlite` by default. To store it elsewhere, set `DATABASE_PATH` before starting the API. For local testing, the backend can use any disposable database path.
 
-- `/` → Home
-- `/items` → Item list
-- `/items/:id` → Item details
-- `/login` → Login form
-- `/register` → Create an account
-- `/dashboard` → Protected account view and authenticated profile request
-- `/admin` → Protected admin statistics request
+## Scripts
 
-## Project scripts
-
-- `npm run dev` starts the development server with hot reload.
-- `npm run build` creates an optimized production site in `dist/`.
-- `npm run preview` serves the production build locally. Run `npm run build` first.
+- `npm run dev` starts the Vite frontend.
+- `npm run dev:api` starts the backend with Node watch mode.
+- `npm run build` creates the production frontend in `dist/`.
+- `npm start` serves the built frontend and API from one Express process.
+- `npm test` runs API and persistence tests.
 - `npm run lint` checks the source files with ESLint.
 
-Route data is exported from `src/trailData.js` and imported by `src/App.jsx`.
+There is no pre-created public test account. Create a demonstration account at `/register`; use it to inspect the protected dashboard and account-specific saved trails.
 
 ## Application structure
 
-- `src/App.jsx` configures the routes and keeps saved-trail state available across views.
-- `src/pages/` contains the home, trail-list, trail-details, login, registration, account, and admin views.
-- `src/auth/AuthContext.jsx` restores the backend session and exposes login/logout state.
-- `src/api.js` sends JSON requests and includes the backend's session cookie.
-- `src/components/` contains shared navigation, page sections, route filters, and reusable trail cards.
-- `src/trailData.js` contains the route collection and region options.
+- `src/App.jsx` loads the trail catalog and the signed-in user's favorites from the API.
+- `src/pages/` contains home, catalog, details, login, registration, and account views.
+- `src/auth/` restores the authenticated user and protects account views.
+- `src/api.js` sends same-origin JSON requests with the HTTP-only session cookie.
+- `server/` implements the Express API, validation, password hashing, authorization, SQLite schema, and trail seeding.
+- `src/trailData.js` supplies the curated trail seed records; the API stores them in SQLite.
 
-React Router handles client-side navigation. Search, region buttons, saved-route bookmarks, and the saved-only filter update the trail list.
+React Router handles navigation. Search and region filters run against the API-provided catalog. Favorites are tied to the signed-in account and remain in the database across browser sessions.
 
 ## Backend authentication
 
-The frontend integrates with the [Application Development I inventory backend](https://github.com/noah915/application-development-1/tree/main/final-project). Its login endpoint is `POST /auth/login`, with JSON `{ "username": "...", "password": "..." }`. A successful login returns **HTTP 200** and sets an HTTP-only session cookie; invalid credentials return **HTTP 401**. `GET /auth/me` returns the current user for an authenticated session. The account dashboard calls this protected endpoint. The admin page calls `GET /admin/statistics`; a signed-in non-admin receives **HTTP 403**, which is shown separately from an expired or missing session (**HTTP 401**).
+The backend is part of this repository; Trail Notes no longer depends on the unrelated inventory service. Passwords are hashed with bcrypt. Login creates a random opaque session token, stores only its SHA-256 hash in SQLite, and returns it in an HTTP-only, SameSite=Lax cookie. The cookie is Secure in production. Protected API routes verify the session and bind saved hikes to the current user.
 
-I verified the backend locally before wiring up the frontend: a registered test user logged in with **200**, a wrong password returned **401**, `GET /auth/me` with the session cookie returned **200**, and the same request without a cookie returned **401**. The account was created in an isolated temporary database and is not included in this repository.
+This MVP has no role-restricted endpoints, so it does not produce `403` responses; unauthenticated protected requests return `401`, and authenticated favorites are scoped to the current account.
 
-### Run the full stack locally
+## API
 
-1. Start the backend from `final-project` in the backend repository. Copy `.env.example` to `.env`, set a private `SESSION_SECRET`, then run `npm install` and `npm run dev` (default backend port `3000`).
-2. In this repository, run `npm install` and `npm run dev`. Vite proxies `/api/*` to the backend and removes the `/api` prefix. To use another backend address, set the non-secret `API_PROXY_TARGET` environment variable when starting Vite.
-3. Open `/register` to create an account, then use the dashboard and admin link to exercise authenticated and forbidden requests.
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `GET` | `/api/health` | Deployment health check |
+| `GET` | `/api/trails?q=&region=` | Search/filter the curated trail catalog |
+| `GET` | `/api/trails/:trailId` | Read one trail or return 404 |
+| `POST` | `/api/auth/register` | Validate input and create an account |
+| `POST` | `/api/auth/login` | Verify credentials and create a session |
+| `GET` | `/api/auth/me` | Read the current user (protected) |
+| `POST` | `/api/auth/logout` | Revoke the current session |
+| `GET` | `/api/favorites` | Read the current user's saved trails (protected) |
+| `PUT` | `/api/favorites/:trailId` | Save a trail for the current user (protected) |
+| `DELETE` | `/api/favorites/:trailId` | Remove a saved trail (protected) |
 
-The browser sends the session cookie with `credentials: 'include'`; the cookie is HTTP-only and is not copied into JavaScript storage. In development, the Vite proxy keeps API requests same-origin. For a production deployment, route `/api` through a same-origin reverse proxy to the backend, or configure the backend for credentialed CORS with an explicit frontend-origin allowlist and secure cookies. Inspect `POST /api/auth/login`, `GET /api/auth/me`, and `GET /api/admin/statistics` in the browser Network panel.
+## Deployment
+
+`render.yaml` configures a single Render web service that builds the frontend, serves the API and React app from the same origin, and stores the SQLite database on a persistent disk. Deploy the blueprint from the GitHub repository; Render will generate the public service URL. The blueprint uses a paid `0.5c-512mb` service and persistent disk. Confirm current Render pricing before creating it. Production sets `NODE_ENV=production`, enabling the Secure session cookie.
+
+For any host, the database must use persistent storage; an ephemeral container filesystem loses accounts and favorites after redeploy. Keep the database path outside `dist/` and never commit the SQLite file.
+
+Use [DEMO_SCRIPT.md](./DEMO_SCRIPT.md) as a short outline for the required project walkthrough video.
 
 Never commit passwords, test-user credentials, session/signing secrets, database credentials, private keys, or production `.env` files. Frontend `VITE_*` variables are public once built; they must never contain secrets.

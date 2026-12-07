@@ -1,9 +1,23 @@
 import { ArrowLeft, MapPin } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 
-function ItemDetailsPage({ trails }) {
+function ItemDetailsPage({ trails, isLoading, loadError }) {
   const { id } = useParams()
   const trail = trails.find((item) => item.id === id)
+
+  if (isLoading) {
+    return <p className="catalog-status" role="status">Loading trail details…</p>
+  }
+
+  if (loadError) {
+    return (
+      <section className="route-message" role="alert">
+        <h1>Couldn’t load trail details.</h1>
+        <p>{loadError}</p>
+        <Link className="text-link" to="/items"><ArrowLeft size={16} /> Back to all trails</Link>
+      </section>
+    )
+  }
 
   if (!trail) {
     return (

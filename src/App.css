@@ -717,6 +717,13 @@
   font-size: 14px;
 }
 
+.catalog-status {
+  min-height: 220px;
+  padding: 80px 20px;
+  color: var(--muted);
+  text-align: center;
+}
+
 .auth-page,
 .account-page {
   max-width: 760px;
@@ -870,6 +877,35 @@
   color: var(--ink);
   font-size: 13px;
   font-weight: 700;
+}
+
+.saved-trail-list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.saved-trail-list li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 18px;
+  padding-bottom: 11px;
+  border-bottom: 1px solid var(--line);
+}
+
+.saved-trail-list a {
+  color: var(--pine);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.saved-trail-list span {
+  color: var(--muted);
+  font-size: 11px;
+  text-align: right;
 }
 
 .api-success {
@@ -1282,6 +1318,16 @@
 
   .account-card dl {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .saved-trail-list li {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .saved-trail-list span {
+    text-align: left;
   }
 
   .site-footer > span:nth-child(2) {

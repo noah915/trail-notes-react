@@ -1,7 +1,7 @@
 import { Bookmark, MapPin } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
-function TrailCard({ trail, isSaved, onToggleSaved, order }) {
+function TrailCard({ trail, isSaved, onToggleSaved, isAuthenticated, isSaving, order }) {
   return (
     <article className="route-card" style={{ '--card-order': order }}>
       <div className="route-image-wrap">
@@ -12,9 +12,18 @@ function TrailCard({ trail, isSaved, onToggleSaved, order }) {
         <button
           className={isSaved ? 'bookmark-button is-saved' : 'bookmark-button'}
           type="button"
-          aria-label={isSaved ? `Remove ${trail.name} from saved routes` : `Save ${trail.name}`}
+          aria-label={isSaved
+            ? `Remove ${trail.name} from saved routes`
+            : isAuthenticated
+              ? `Save ${trail.name}`
+              : `Sign in to save ${trail.name}`}
           aria-pressed={isSaved}
-          title={isSaved ? 'Remove from saved routes' : 'Save this route'}
+          title={isSaved
+            ? 'Remove from saved routes'
+            : isAuthenticated
+              ? 'Save this route'
+              : 'Sign in to save this route'}
+          disabled={isSaving}
           onClick={() => onToggleSaved(trail.id)}
         >
           <Bookmark size={18} fill={isSaved ? 'currentColor' : 'none'} aria-hidden="true" />

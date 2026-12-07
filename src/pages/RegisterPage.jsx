@@ -3,6 +3,8 @@ import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { apiRequest } from '../api.js'
 import { useAuth } from '../auth/useAuth.js'
 
+const USERNAME_PATTERN = /^[A-Za-z0-9._-]{3,30}$/
+
 function RegisterPage() {
   const [username, setUsername] = useState('')
   const [email, setEmail] = useState('')
@@ -22,6 +24,14 @@ function RegisterPage() {
 
     if (!username.trim() || !email.trim() || !password) {
       setErrorMessage('Complete all fields before creating your account.')
+      return
+    }
+    if (!USERNAME_PATTERN.test(username.trim())) {
+      setErrorMessage('Username must be 3–30 letters, numbers, dots, underscores, or hyphens.')
+      return
+    }
+    if (password.length < 8 || password.length > 72) {
+      setErrorMessage('Password must be 8–72 characters.')
       return
     }
 
@@ -52,6 +62,8 @@ function RegisterPage() {
           autoComplete="username"
           value={username}
           onChange={(event) => setUsername(event.target.value)}
+          minLength={3}
+          maxLength={30}
           required
         />
         <label htmlFor="register-email">Email</label>
@@ -72,6 +84,8 @@ function RegisterPage() {
           autoComplete="new-password"
           value={password}
           onChange={(event) => setPassword(event.target.value)}
+          minLength={8}
+          maxLength={72}
           required
         />
         {errorMessage && <p className="auth-error" role="alert">{errorMessage}</p>}

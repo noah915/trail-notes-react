@@ -1,7 +1,14 @@
 import { Compass } from 'lucide-react'
 import TrailCard from './TrailCard.jsx'
 
-function TrailList({ trails, savedIds, onToggleSaved, onClearFilters }) {
+function TrailList({
+  trails,
+  savedIds,
+  onToggleSaved,
+  onClearFilters,
+  isAuthenticated,
+  savingIds,
+}) {
   if (trails.length === 0) {
     return (
       <div className="empty-state" role="status">
@@ -21,6 +28,8 @@ function TrailList({ trails, savedIds, onToggleSaved, onClearFilters }) {
           trail={trail}
           isSaved={savedIds.includes(trail.id)}
           onToggleSaved={onToggleSaved}
+          isAuthenticated={isAuthenticated}
+          isSaving={savingIds.has(trail.id)}
           order={index}
         />
       ))}

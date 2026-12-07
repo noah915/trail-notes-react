@@ -1,12 +1,24 @@
 import { useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { routeRegions } from '../trailData.js'
 import RouteFilters from '../components/RouteFilters.jsx'
 import TrailList from '../components/TrailList.jsx'
 
-function ItemListPage({ trails, savedIds, onToggleSaved }) {
+function ItemListPage({
+  trails,
+  savedIds,
+  onToggleSaved,
+  savingIds,
+  isAuthenticated,
+  isLoading,
+  loadError,
+  favoritesError,
+}) {
   const [searchTerm, setSearchTerm] = useState('')
   const [activeRegion, setActiveRegion] = useState('All routes')
   const [savedOnly, setSavedOnly] = useState(false)
+  const navigate = useNavigate()
+  const location = useLocation()
 
   const visibleTrails = trails.filter((trail) => {
     const matchesSearch = `${trail.name} ${trail.park} ${trail.description}`
@@ -22,6 +34,16 @@ function ItemListPage({ trails, savedIds, onToggleSaved }) {
     setSearchTerm('')
     setActiveRegion('All routes')
     setSavedOnly(false)
+  }
+
+  function handleSavedOnlyChange() {
+    if (!isAuthenticated) {
+      navigate('/login', {
+        state: { loginRequired: true, from: { pathname: location.pathname } },
+      })
+      return
+    }
+    setSavedOnly((showingSaved) => !showingSaved)
   }
 
   return (
@@ -46,14 +68,28 @@ function ItemListPage({ trails, savedIds, onToggleSaved }) {
         onSearchChange={setSearchTerm}
         savedCount={savedIds.length}
         savedOnly={savedOnly}
-        onSavedOnlyChange={() => setSavedOnly((showingSaved) => !showingSaved)}
+        onSavedOnlyChange={handleSavedOnlyChange}
+        isAuthenticated={isAuthenticated}
       />
-      <TrailList
-        trails={visibleTrails}
-        savedIds={savedIds}
-        onToggleSaved={onToggleSaved}
-        onClearFilters={clearFilters}
-      />
+      {loadError ? (
+        <div className="empty-state" role="alert">
+          <h2>Couldn’t load the trail catalog.</h2>
+          <p>{loadError}</p>
+          <button type="button" onClick={() => window.location.reload()}>Try again</button>
+        </div>
+      ) : isLoading ? (
+        <p className="catalog-status" role="status">Loading trails…</p>
+      ) : (
+        <TrailList
+          trails={visibleTrails}
+          savedIds={savedIds}
+          onToggleSaved={onToggleSaved}
+          onClearFilters={clearFilters}
+          isAuthenticated={isAuthenticated}
+          savingIds={savingIds}
+        />
+      )}
+      {favoritesError && <p className="auth-error" role="alert">{favoritesError}</p>}
     </section>
   )
 }
