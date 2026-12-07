@@ -2,6 +2,8 @@
 
 Trail Notes is a responsive day-hike field guide built with React and Vite. Search routes, filter by region, and save hikes to a shortlist.
 
+See [PROJECT_PLAN.md](./PROJECT_PLAN.md) for the target user, MVP, acceptance criteria, data model, routes, API, milestones, and risks.
+
 ## Get started
 
 ```sh
